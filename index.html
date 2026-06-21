@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Construction daily reports</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Marked.js for Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    /* Premium font stack styling */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @media print {
+      body { background: white !important; }
+      .print-hidden { display: none !important; }
+      .print-m-0 { margin: 0 !important; }
+      .print-p-0 { padding: 0 !important; }
+      .print-w-full { width: 100% !important; max-width: 100% !important; }
+      .print-shadow-none { box-shadow: none !important; }
+    }
+    
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    
+    /* Elegant input focus ring effect */
+    .premium-input {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .premium-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+  </style>
+</head>
+<body class="flex text-slate-800 bg-slate-50/50 min-h-screen antialiased">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-slate-950 text-white flex flex-col h-screen fixed left-0 top-0 print-hidden z-40 border-r border-slate-900 shadow-xl">
+    <!-- Header Title Area -->
+    <div class="p-6 flex flex-col gap-1.5 border-b border-slate-900 bg-slate-950">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-gradient-to-tr from-amber-500 to-yellow-400 rounded-xl shadow-md shadow-yellow-500/10">
+          <i data-lucide="hard-hat" class="text-slate-950 w-5 h-5"></i>
+        </div>
+        <span class="text-base font-bold tracking-tight leading-tight text-slate-100">Construction Reports</span>
+      </div>
+      <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold ml-10">by Hasnat Safdar</span>
+    </div>
+    
+    <!-- Nav Items -->
+    <nav class="flex-1 p-4 space-y-1.5" id="nav-menu">
+      <button onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 bg-indigo-600 text-white font-medium text-sm shadow-lg shadow-indigo-600/10" data-target="dashboard">
+        <i data-lucide="home" class="w-4.5 h-4.5"></i><span>Dashboard</span>
+      </button>
+      <button onclick="switchView('create_report')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-medium text-sm" data-target="create_report">
+        <i data-lucide="plus-circle" class="w-4.5 h-4.5"></i><span>New Report</span>
+      </button>
+      <button onclick="switchView('upload_documents')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-medium text-sm" data-target="upload_documents">
+        <i data-lucide="upload-cloud" class="w-4.5 h-4.5"></i><span>Upload Documents</span>
+      </button>
+      <button onclick="switchView('archives')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-medium text-sm" data-target="archives">
+        <i data-lucide="file-text" class="w-4.5 h-4.5"></i><span>Archives</span>
+      </button>
+      <button onclick="switchView('settings')" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-medium text-sm" data-target="settings">
+        <i data-lucide="settings" class="w-4.5 h-4.5"></i><span>Settings</span>
+      </button>
+    </nav>
+    
+    <!-- Footer Profile Area -->
+    <div class="p-4 border-t border-slate-900 bg-slate-950/80">
+      <div class="flex items-center gap-3 px-3 py-1">
+        <div id="sidebar-profile-avatar" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-md">HS</div>
+        <div class="flex-1 min-w-0">
+          <p id="sidebar-profile-name" class="text-sm font-semibold truncate text-slate-100">Hasnat Safdar</p>
+          <p id="sidebar-profile-role" class="text-[10px] text-slate-500 font-medium truncate uppercase tracking-wider">App Developer</p>
+        </div>
+      </div>
+      <!-- Database Connection Status Display -->
+      <div class="px-3 pb-1 border-t border-slate-900/50 mt-3 pt-2.5 flex items-center justify-between">
+        <p class="text-[11px] text-slate-400 flex items-center gap-2" id="db-status-container">
+          <span id="db-status-dot" class="w-2 h-2 rounded-full bg-yellow-500"></span> 
+          <span id="db-status-text" class="font-medium tracking-wide">Connecting...</span>
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 ml-64 p-8 relative print-m-0 print-p-0 print-w-full">
+    
+    <!-- API Key Bar -->
+    <div class="absolute top-8 right-8 flex items-center gap-3 bg-white p-2.5 rounded-2xl border border-slate-100 shadow-sm z-50 print-hidden">
+      <div id="api-indicator" class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)] transition-colors duration-300" title="API Disconnected"></div>
+      <input type="password" id="api-key-input" placeholder="Custom API Key (Optional)" class="text-xs p-1 outline-none border-b border-slate-100 focus:border-indigo-500 w-44 bg-transparent transition-colors">
+      <button onclick="connectApi()" id="connect-btn" class="text-[11px] bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-xl font-semibold transition-all duration-200 flex items-center gap-1.5 shadow-sm">
+        Connect
+      </button>
+    </div>
+
+    <!-- VIEWS -->
+    
+    <!-- Dashboard View -->
+    <section id="dashboard" class="view-section active pb-24">
+      <header class="flex justify-between items-center mb-8 pr-72">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Project Dashboard</h1>
+          <p class="text-slate-500 text-sm mt-0.5">Welcome back, <span class="profile-name-span font-semibold text-indigo-600">Hasnat Safdar</span>. Here is your site overview.</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <img id="dashboard-logo-img" src="" alt="Company Logo" class="h-12 max-w-[200px] object-contain hidden rounded-lg border border-slate-200 p-1 bg-white shadow-sm" />
+          <div class="relative">
+            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+            <button class="bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all flex items-center gap-2">
+              <i data-lucide="image" class="w-4 h-4 text-slate-400"></i>
+              <span id="logo-btn-text">Upload Logo</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 5-Column Metrics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+        <!-- Card 1: Total Reports -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-4">
+          <div class="p-3.5 rounded-xl bg-blue-50 text-blue-600"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Reports</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1 truncate" id="stat-total-reports">0</p>
+          </div>
+        </div>
+        <!-- Card 2: Avg Workforce -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-4">
+          <div class="p-3.5 rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="users" class="w-5 h-5"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avg Workforce</p>
+            <input type="text" id="stat-avg-workforce" value="350" class="text-2xl font-bold text-slate-900 bg-transparent w-full border-b border-dashed border-slate-100 hover:border-slate-300 focus:border-indigo-500 mt-0.5 outline-none transition-colors" onchange="updateStat('avgWorkforce', this.value)" title="Click to edit"/>
+          </div>
+        </div>
+        <!-- Card 3: Safety Incidents -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-4">
+          <div class="p-3.5 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Safety Incidents</p>
+            <input type="text" id="stat-safety-incidents" value="0" class="text-2xl font-bold text-slate-900 bg-transparent w-full border-b border-dashed border-slate-100 hover:border-slate-300 focus:border-indigo-500 mt-0.5 outline-none transition-colors" onchange="updateStat('safetyIncidents', this.value)" title="Click to edit"/>
+          </div>
+        </div>
+        <!-- Card 4: Days Active -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-4">
+          <div class="p-3.5 rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="clock" class="w-5 h-5"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Days Active</p>
+            <input type="text" id="stat-days-active" value="245" class="text-2xl font-bold text-slate-900 bg-transparent w-full border-b border-dashed border-slate-100 hover:border-slate-300 focus:border-indigo-500 mt-0.5 outline-none transition-colors" onchange="updateStat('daysActive', this.value)" title="Click to edit"/>
+          </div>
+        </div>
+        <!-- Card 5: Remaining Days -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 flex items-center gap-4">
+          <div class="p-3.5 rounded-xl bg-rose-50 text-rose-600"><i data-lucide="hourglass" class="w-5 h-5"></i></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Remaining Days</p>
+            <input type="text" id="stat-remaining-days" value="120" class="text-2xl font-bold text-slate-900 bg-transparent w-full border-b border-dashed border-slate-100 hover:border-slate-300 focus:border-indigo-500 mt-0.5 outline-none transition-colors" onchange="updateStat('remainingDays', this.value)" title="Click to edit"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Reports -->
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-base font-bold text-slate-900">Recent Progress Logs</h2>
+          <button class="text-indigo-600 hover:text-indigo-700 text-xs font-semibold" onclick="switchView('archives')">View All Reports</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <th class="pb-3.5 font-semibold">Date</th>
+                <th class="pb-3.5 font-semibold">Project</th>
+                <th class="pb-3.5 font-semibold">Prepared By</th>
+                <th class="pb-3.5 font-semibold">Status</th>
+                <th class="pb-3.5 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-recent-reports" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="5" class="py-12 text-center text-slate-400">No reports generated yet. Click "New Report" to create one.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Create Report View -->
+    <section id="create_report" class="view-section pb-24">
+      <header class="mb-8 pr-72">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Generate Daily Report</h1>
+        <p class="text-slate-500 text-sm">Input real-time site variables, configure PMC stakeholders, and leverage Vision AI for automated photo logs.</p>
+      </header>
+
+      <div class="max-w-5xl space-y-6">
+        <!-- Project Details -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="hard-hat" class="text-amber-500 w-5 h-5"></i> Project Details & PMC Configuration
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Project Name</label>
+              <input type="text" id="frm-projectName" placeholder="e.g., Downtown Commercial Plaza" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('projectName', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Client Name</label>
+              <input type="text" id="frm-clientName" placeholder="e.g., Emaar Properties" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('clientName', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Location</label>
+              <input type="text" id="frm-location" placeholder="e.g., Dubai, UAE" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('location', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Supervision Consultant</label>
+              <input type="text" id="frm-supervisionConsultant" placeholder="e.g., TYA Associates" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('supervisionConsultant', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">PMC Name</label>
+              <input type="text" id="frm-pmcName" placeholder="e.g., MAB Consult" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('pmcName', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Site Conditions -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="thermometer" class="text-indigo-500 w-5 h-5"></i> Site Environmental Variables
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Date</label>
+              <input type="date" id="frm-date" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('date', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Weather</label>
+              <select id="frm-weather" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50 cursor-pointer" onchange="updateForm('weather', this.value)">
+                <option>Sunny</option>
+                <option>Cloudy</option>
+                <option>Rainy</option>
+                <option>Dust Storm</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Temperature (°C)</label>
+              <input type="number" id="frm-temperature" value="32" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('temperature', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Shift</label>
+              <select id="frm-shift" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50 cursor-pointer" onchange="updateForm('shift', this.value)">
+                <option>Day Shift</option>
+                <option>Night Shift</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resources & Progress -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <i data-lucide="users" class="text-emerald-500 w-5 h-5"></i> Site Resources & Workforce Allocation
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Workforce Count</label>
+              <input type="text" id="frm-workforce" placeholder="e.g., 150 Subcontractors, 20 Staff" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('workforce', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Heavy Equipment</label>
+              <input type="text" id="frm-equipment" placeholder="e.g., 2 Cranes, 4 Excavators" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('equipment', this.value)" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Site Visitors</label>
+              <input type="text" id="frm-visitors" placeholder="e.g., Client Rep, Safety Inspector" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" onchange="updateForm('visitors', this.value)" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Delays / Roadblocks</label>
+                <button onclick="suggestMitigation(this)" class="text-xs text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1.5">✨ Suggest AI Fixes</button>
+              </div>
+              <textarea id="frm-delays" placeholder="Describe any roadblocks..." class="premium-input w-full p-3 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50 h-28 resize-none" onchange="updateForm('delays', this.value)">None</textarea>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Planned for Tomorrow</label>
+                <button onclick="professionalizeText('frm-plannedTomorrow', this)" class="text-xs text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1.5">✨ Professionalize Notes</button>
+              </div>
+              <textarea id="frm-plannedTomorrow" placeholder="Key activities for next shift..." class="premium-input w-full p-3 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50 h-28 resize-none" onchange="updateForm('plannedTomorrow', this.value)"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Photo Upload -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div class="flex justify-between items-center mb-5">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="camera" class="text-purple-500 w-5 h-5"></i> Site Photos & Vision AI Analyzer
+            </h2>
+            <div class="relative">
+              <input type="file" multiple accept="image/*" onchange="handlePhotoUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <button class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm shadow-indigo-100/50">
+                <i data-lucide="image" class="w-4 h-4"></i> Upload Site Photos
+              </button>
+            </div>
+          </div>
+
+          <div id="photo-list-container">
+            <!-- Rendered via JS -->
+            <div class="border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center bg-slate-50/40">
+              <div class="p-4 bg-white rounded-2xl shadow-sm w-max mx-auto mb-4 border border-slate-100">
+                <i data-lucide="camera" class="text-slate-400 w-7 h-7"></i>
+              </div>
+              <p class="text-slate-600 font-semibold text-sm">No photos uploaded yet.</p>
+              <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Upload site images to automatically generate professional progress descriptions using Vision AI.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generate Action -->
+        <div class="flex justify-end pt-4">
+          <button id="generate-report-btn" onclick="generateFinalReport()" class="bg-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition duration-200 shadow-lg shadow-indigo-600/10 flex items-center gap-2.5">
+            <i data-lucide="file-text" id="gen-icon" class="w-5 h-5"></i>
+            <span id="gen-text">Generate Daily Report</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upload Documents View -->
+    <section id="upload_documents" class="view-section pb-24">
+      <header class="mb-8 pr-72">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Project Documents</h1>
+        <p class="text-slate-500 text-sm">Upload and manage site plans, specifications, drawings, and client letters.</p>
+      </header>
+      <div class="max-w-5xl space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-10 text-center relative hover:bg-slate-50/50 transition duration-200 border-dashed border-2">
+          <input type="file" multiple onchange="handleDocumentUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+          <div class="flex flex-col items-center justify-center space-y-4 pointer-events-none">
+            <div class="p-4 bg-indigo-50 text-indigo-600 rounded-2xl shadow-sm shadow-indigo-100/30">
+              <i data-lucide="upload" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-700">Click or drag files here to upload</p>
+              <p class="text-xs text-slate-400 mt-1">Supports PDF, DOCX, XLSX, DWG up to 50MB</p>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-6 border-b border-slate-100 pb-4">Uploaded Files</h2>
+          <div id="documents-list-container">
+            <p class="text-slate-500 text-center py-8 text-sm">No documents uploaded yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Archives View -->
+    <section id="archives" class="view-section pb-24">
+      <header class="mb-8 pr-72">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Report Archives</h1>
+        <p class="text-slate-500 text-sm">Search, filter, and audit all historic dailies saved directly on your cloud Firestore database.</p>
+      </header>
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 max-w-6xl">
+        <div class="flex justify-between items-center mb-6">
+          <input type="text" placeholder="Search reports by project or date..." class="w-1/3 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-xs bg-slate-50/50 premium-input" />
+          <button class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-4 py-2 rounded-xl text-xs font-semibold transition">Export List</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <th class="pb-3.5 font-semibold">Date</th>
+                <th class="pb-3.5 font-semibold">Project</th>
+                <th class="pb-3.5 font-semibold">Prepared By</th>
+                <th class="pb-3.5 font-semibold">Status</th>
+                <th class="pb-3.5 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="archives-list" class="divide-y divide-slate-100 text-sm">
+               <tr><td colspan="5" class="py-12 text-center text-slate-400">Loading reports from cloud...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings View -->
+    <section id="settings" class="view-section pb-24">
+      <header class="mb-8 pr-72">
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Settings</h1>
+        <p class="text-slate-500 text-sm">Manage your profile identities, database protection keys, and preferences.</p>
+      </header>
+      <div class="max-w-3xl space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-slate-900">Profile Information</h2>
+            <button id="lock-profile-btn" onclick="toggleProfileLock(false)" class="text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 hidden">
+              <i data-lucide="lock" class="w-4 h-4"></i> Lock Profile
+            </button>
+          </div>
+          
+          <div id="profile-locked-view" class="flex flex-col items-center justify-center py-10">
+            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-slate-400 mb-4 shadow-inner">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 mb-1">Profile details are locked</p>
+            <p class="text-xs text-slate-400 mb-5 max-w-xs text-center leading-relaxed">Please enter the security password to unlock profile modifications.</p>
+            <div class="flex gap-2">
+              <input type="password" id="profile-password" placeholder="Enter password..." class="p-2 border border-slate-200 rounded-xl outline-none text-xs w-48 bg-slate-50/50 premium-input" />
+              <button onclick="unlockProfile()" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-800 transition">Unlock</button>
+            </div>
+          </div>
+
+          <div id="profile-unlocked-view" class="hidden">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Full Name</label>
+                <input type="text" id="settings-profile-name" value="Hasnat Safdar" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Role</label>
+                <input type="text" id="settings-profile-role" value="Project App Developer" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Email Address</label>
+                <input type="email" id="settings-profile-email" value="hasnat@example.com" class="premium-input w-full p-2.5 border border-slate-200 rounded-xl text-sm outline-none bg-slate-50/50" />
+              </div>
+            </div>
+            <button onclick="saveProfileToCloud()" class="mt-5 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-indigo-100 transition">Save Profile</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <h2 class="text-base font-bold text-slate-900 mb-4 border-b border-slate-100 pb-3">Application Preferences</h2>
+          <div class="space-y-4">
+             <div class="flex items-center justify-between">
+                <div>
+                   <p class="text-sm font-semibold text-slate-800">Email Notifications</p>
+                   <p class="text-xs text-slate-400 mt-0.5">Receive an email when a report is generated.</p>
+                </div>
+                <input type="checkbox" class="w-5 h-5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" checked />
+             </div>
+             <div class="flex items-center justify-between">
+                <div>
+                   <p class="text-sm font-semibold text-slate-800">Dark Mode</p>
+                   <p class="text-xs text-slate-400 mt-0.5">Enable dark theme for the dashboard.</p>
+                </div>
+                <input type="checkbox" class="w-5 h-5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
+             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View Report (Output) -->
+    <section id="view_report" class="view-section py-12 flex flex-col items-center">
+      <div class="w-full max-w-4xl flex justify-between items-center mb-6 print-hidden">
+        <button onclick="switchView('archives')" class="text-slate-500 hover:text-slate-800 font-semibold text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Archives
+        </button>
+        <div class="flex gap-3">
+          <button onclick="translateReport(this)" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm" id="translate-btn">
+            ✨ Translate to Arabic
+          </button>
+          <button class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm">
+            <i data-lucide="download" class="w-4 h-4 text-slate-400"></i> Export Word
+          </button>
+          <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md shadow-indigo-100">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Paper Sheet Simulation -->
+      <div id="report-paper" class="bg-white w-full max-w-4xl min-h-[1122px] p-12 shadow-xl border border-slate-100 rounded-2xl print-shadow-none print-m-0 print-p-0 print-w-full">
+        <!-- Generated content injected here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Alert/Confirm Modal Overlay -->
+  <div id="custom-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[9999] hidden print-hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 mx-4 transform transition-all duration-300 scale-95 opacity-0" id="custom-modal-content">
+      <h3 class="text-base font-bold text-slate-900 mb-2.5" id="custom-modal-title">Notification</h3>
+      <p class="text-xs text-slate-500 mb-6 leading-relaxed" id="custom-modal-message"></p>
+      <div class="flex justify-end gap-2.5" id="custom-modal-actions">
+        <!-- Injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Changed to type="module" to support Firebase imports -->
+  <script type="module">
+    // --- Firebase Initialization for Permanent Storage ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, onSnapshot, setDoc, updateDoc, arrayUnion, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Vercel Firebase Fallback Config
+    // IMPORTANT: If you deploy to Vercel, replace `fallbackConfig` keys with your own Firebase project settings to enable permanent global storage.
+    const isLocalOrVercel = typeof __firebase_config === 'undefined';
+    const fallbackConfig = {
+      apiKey: "AIzaSyAbA14vZYizfw_cqTGr8hsdQZbyb1Hixmw",
+      authDomain: "daily-reports-a4499.firebaseapp.com",
+      projectId: "daily-reports-a4499",
+      storageBucket: "daily-reports-a4499.firebasestorage.app",
+      messagingSenderId: "5941305654",
+      appId: "1:5941305654:web:c9e883207294032b341397"
+    };
+    
+    const firebaseConfig = isLocalOrVercel ? fallbackConfig : JSON.parse(__firebase_config);
+    const appFirebaseId = typeof __app_id !== 'undefined' ? __app_id : 'vercel-construction-app';
+
+    let app, auth, db, currentUser;
+    try {
+       // Check if keys are placeholders before initializing
+       if (firebaseConfig.apiKey === "YOUR_API_KEY" || !firebaseConfig.apiKey) {
+          throw new Error("unconfigured");
+       }
+       app = initializeApp(firebaseConfig);
+       auth = getAuth(app);
+       db = getFirestore(app);
+       
+       const initAuth = async () => {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+       };
+       
+       initAuth().then(() => {
+          onAuthStateChanged(auth, (u) => {
+              currentUser = u;
+              if(currentUser) {
+                  setDbStatus('connected');
+                  loadConfigFromCloud();
+                  loadReportsFromCloud();
+              } else {
+                  setDbStatus('error', "Authentication failed", "Anonymous login is not enabled in your Firebase Authentication console.");
+              }
+          }, (authError) => {
+              setDbStatus('error', "Authentication Error", authError.message);
+          });
+       }).catch(authErr => {
+          setDbStatus('error', "Auth Init failed", authErr.message);
+       });
+    } catch(e) {
+       console.warn("Firebase not configured properly. Reports will not save permanently on Vercel until Firebase Config is added.");
+       setDbStatus('fallback');
+    }
+
+
+    // --- Application State ---
+    const apiKey = ""; // Execution environment provides this at runtime
+    let userApiKey = localStorage.getItem('geminiApiKey') || '';
+    let currentView = 'dashboard';
+    let reportsList = [];
+    let photos = [];
+    let documents = [];
+    let generatedReport = null;
+    let companyLogoBase64 = null;
+    
+    let formData = {
+      projectName: '',
+      clientName: '',
+      location: '',
+      supervisionConsultant: '',
+      pmcName: '',
+      date: new Date().toISOString().split('T')[0],
+      weather: 'Sunny',
+      temperature: '32',
+      shift: 'Day Shift',
+      workforce: '',
+      equipment: '',
+      visitors: '',
+      delays: 'None',
+      plannedTomorrow: ''
+    };
+
+    let dashboardStats = {
+      avgWorkforce: '350',
+      safetyIncidents: '0',
+      daysActive: '245',
+      remainingDays: '120'
+    };
+
+    let globalProfile = {
+      name: 'Hasnat Safdar',
+      role: 'Project App Developer',
+      email: 'hasnat@example.com'
+    };
+
+    // --- Custom Modal Script replacements for alert() and confirm() ---
+    let modalResolveCallback = null;
+
+    window.showCustomAlert = function(title, message) {
+        document.getElementById('custom-modal-title').innerText = title;
+        document.getElementById('custom-modal-message').innerText = message;
+        
+        document.getElementById('custom-modal-actions').innerHTML = `
+            <button onclick="closeCustomModal()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 transition">OK</button>
+        `;
+        
+        openModalElement();
+    }
+
+    window.showCustomConfirm = function(title, message) {
+        return new Promise((resolve) => {
+            document.getElementById('custom-modal-title').innerText = title;
+            document.getElementById('custom-modal-message').innerText = message;
+            
+            modalResolveCallback = resolve;
+            
+            document.getElementById('custom-modal-actions').innerHTML = `
+                <button onclick="closeCustomModal(false)" class="px-4 py-2 bg-slate-50 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-100 transition">Cancel</button>
+                <button onclick="closeCustomModal(true)" class="px-4 py-2 bg-red-500 text-white rounded-xl text-xs font-semibold hover:bg-red-600 transition">Delete</button>
+            `;
+            
+            openModalElement();
+        });
+    }
+
+    function openModalElement() {
+        const modal = document.getElementById('custom-modal');
+        const content = document.getElementById('custom-modal-content');
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            content.classList.remove('scale-95', 'opacity-0');
+            content.classList.add('scale-100', 'opacity-100');
+        }, 10);
+    }
+
+    window.closeCustomModal = function(value = null) {
+        const modal = document.getElementById('custom-modal');
+        const content = document.getElementById('custom-modal-content');
+        
+        content.classList.remove('scale-100', 'opacity-100');
+        content.classList.add('scale-95', 'opacity-0');
+        
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            if (modalResolveCallback) {
+                modalResolveCallback(value);
+                modalResolveCallback = null;
+            }
+        }, 200);
+    }
+
+    // --- Database Status Indicator Controller ---
+    function setDbStatus(status, message = "", details = "") {
+        const dot = document.getElementById('db-status-dot');
+        const text = document.getElementById('db-status-text');
+        const container = document.getElementById('db-status-container');
+        if (!dot || !text || !container) return;
+        
+        container.onclick = null;
+        container.style.cursor = "default";
+        
+        if (status === 'connected') {
+            dot.className = "w-2 h-2 rounded-full bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]";
+            text.innerText = "Cloud Synced";
+            container.title = "Connected to Firestore Cloud Database. Saving permanently.";
+        } else if (status === 'error') {
+            dot.className = "w-2 h-2 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.6)] animate-pulse";
+            text.innerText = "Cloud Error";
+            container.style.cursor = "pointer";
+            container.title = `Error: ${message}. Click to show solution.`;
+            container.onclick = () => {
+                showCustomAlert("Firebase Sync Error", `System encountered a database issue:\n\n"${message}"\n\nSolution Details:\n${details || "Please verify your Firebase Configuration, test-mode database rules, and ensure Authentication is set to allow 'Anonymous Sign-In'."}`);
+            };
+        } else if (status === 'fallback') {
+            dot.className = "w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_6px_rgba(249,115,22,0.6)]";
+            text.innerText = "Local Mode";
+            container.style.cursor = "pointer";
+            container.title = "Fallback mode: configuration missing. Click to see how to enable cloud storage.";
+            container.onclick = () => {
+                showCustomAlert("Database Setup Needed", "To save reports permanently across all user links, paste your Firebase Config credentials in the fallbackConfig object at the bottom of the HTML file, and enable Anonymous Sign-in and Firestore test rules in your Firebase Console.");
+            };
+        }
+    }
+
+    // --- Cloud Config & Logo Handlers ---
+    function loadConfigFromCloud() {
+      if (!currentUser || !db) return;
+
+      // Listen to Stats
+      const statsRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'dashboard');
+      onSnapshot(statsRef, (docSnap) => {
+        if (docSnap.exists()) {
+          dashboardStats = docSnap.data();
+          document.getElementById('stat-avg-workforce').value = dashboardStats.avgWorkforce || '350';
+          document.getElementById('stat-safety-incidents').value = dashboardStats.safetyIncidents || '0';
+          document.getElementById('stat-days-active').value = dashboardStats.daysActive || '245';
+          document.getElementById('stat-remaining-days').value = dashboardStats.remainingDays || '120';
+        }
+      });
+
+      // Listen to Logo
+      const logoRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'logo');
+      onSnapshot(logoRef, (docSnap) => {
+        if (docSnap.exists()) {
+          companyLogoBase64 = docSnap.data().image;
+          const img = document.getElementById('dashboard-logo-img');
+          if (companyLogoBase64 && img) {
+            img.src = companyLogoBase64;
+            img.classList.remove('hidden');
+            document.getElementById('logo-btn-text').innerText = 'Change Logo';
+          }
+        }
+      });
+
+      // Listen to Profile
+      const profileRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'profile');
+      onSnapshot(profileRef, (docSnap) => {
+        if (docSnap.exists()) {
+          globalProfile = docSnap.data();
+          updateProfileUI();
+        }
+      });
+    }
+
+    function updateProfileUI() {
+      // Update Name Spans on Dashboard Header
+      const nameSpans = document.querySelectorAll('.profile-name-span');
+      nameSpans.forEach(span => span.innerText = globalProfile.name);
+
+      // Sidebar Profile Info
+      document.getElementById('sidebar-profile-name').innerText = globalProfile.name;
+      document.getElementById('sidebar-profile-role').innerText = globalProfile.role;
+
+      // Avatar Initials
+      const initials = globalProfile.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      document.getElementById('sidebar-profile-avatar').innerText = initials;
+
+      // Settings Inputs
+      const nameInput = document.getElementById('settings-profile-name');
+      const roleInput = document.getElementById('settings-profile-role');
+      const emailInput = document.getElementById('settings-profile-email');
+      if (nameInput) nameInput.value = globalProfile.name;
+      if (roleInput) roleInput.value = globalProfile.role;
+      if (emailInput) emailInput.value = globalProfile.email;
+    }
+
+    window.saveProfileToCloud = async function() {
+      if (!currentUser || !db) return;
+      globalProfile.name = document.getElementById('settings-profile-name').value.trim();
+      globalProfile.role = document.getElementById('settings-profile-role').value.trim();
+      globalProfile.email = document.getElementById('settings-profile-email').value.trim();
+
+      try {
+        const profileRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'profile');
+        await setDoc(profileRef, globalProfile);
+        updateProfileUI();
+        toggleProfileLock(false);
+        showCustomAlert("Success", "Profile updated and synchronized to cloud!");
+      } catch (e) {
+        showCustomAlert("Error", "Failed to save profile: " + e.message);
+      }
+    }
+
+    // --- Cloud Database Handlers ---
+    function loadReportsFromCloud() {
+        if (!currentUser || !db) return;
+        const reportsRef = collection(db, 'artifacts', appFirebaseId, 'public', 'data', 'reports');
+        
+        onSnapshot(reportsRef, (snapshot) => {
+            reportsList = [];
+            snapshot.forEach((doc) => {
+                reportsList.push({ dbId: doc.id, ...doc.data() });
+            });
+            // Sort by newest first
+            reportsList.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+            updateReportsTables();
+        }, (error) => {
+            console.error("Firestore loading error:", error);
+            setDbStatus('error', "Database permission denied", "Make sure your Firestore Database rules allow reading and writing. Set them to test-mode (allow read, write: if true;) to test your app securely.");
+        });
+    }
+
+    async function saveReportToCloud(reportData) {
+        if (!currentUser || !db) return;
+        try {
+            // Remove massive image base64s to prevent Firebase 1MB document limit crashes
+            const safePhotos = reportData.photos.map(p => ({
+                category: p.category,
+                aiText: p.aiText
+            }));
+            const reportToSave = { ...reportData, photos: safePhotos, createdAt: Date.now() };
+            const reportsRef = collection(db, 'artifacts', appFirebaseId, 'public', 'data', 'reports');
+            await addDoc(reportsRef, reportToSave);
+            setDbStatus('connected');
+        } catch(e) {
+            console.error("Error saving to cloud:", e);
+            setDbStatus('error', "Failed to write report data to Cloud", "If authentication is enabled, make sure Firestore Rules are set to test-mode rules or permit anonymous user writes.");
+        }
+    }
+
+    window.deleteReport = async function(dbId) {
+        const proceed = await showCustomConfirm("Delete Report", "Are you sure you want to delete this report permanently from your records?");
+        if (!proceed) return;
+        
+        if (!currentUser || !db) {
+            // Local fallback
+            reportsList = reportsList.filter(r => r.dbId !== dbId);
+            updateReportsTables();
+            return;
+        }
+        try {
+            await deleteDoc(doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'reports', dbId));
+        } catch(e) {
+            showCustomAlert("Deletion Failed", "Failed to delete report: " + e.message);
+        }
+    };
+
+    window.viewArchivedReport = async function(dbId) {
+        const report = reportsList.find(r => r.dbId === dbId);
+        if(!report) return;
+        generatedReport = report; 
+        renderViewReport();
+        switchView('view_report');
+
+        // Increment view count in Firebase
+        if (db && currentUser) {
+          try {
+            const reportRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'reports', dbId);
+            const now = new Date();
+            const formattedTime = now.toLocaleDateString() + " " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const viewerLog = `${globalProfile.name} (${globalProfile.role}) viewed at ${formattedTime}`;
+            
+            await updateDoc(reportRef, {
+              views: increment(1),
+              viewers: arrayUnion(viewerLog)
+            });
+          } catch(e) {
+            console.error("Error updating view metrics:", e);
+          }
+        }
+    };
+
+    // --- Navigation ---
+    window.switchView = function(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(viewName).classList.add('active');
+      currentView = viewName;
+
+      // Update sidebar styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if(btn.dataset.target === viewName) {
+          btn.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 bg-indigo-600 text-white font-medium text-sm shadow-lg shadow-indigo-600/10';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-medium text-sm';
+        }
+      });
+      window.scrollTo(0, 0);
+    }
+
+    // --- API Key Management ---
+    window.connectApi = function() {
+      const input = document.getElementById('api-key-input').value.trim();
+      const indicator = document.getElementById('api-indicator');
+      const btn = document.getElementById('connect-btn');
+      
+      if (!input) {
+        indicator.className = "w-3 h-3 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)] bg-red-500 transition-colors duration-300";
+        indicator.title = "API Disconnected";
+        btn.innerText = "Connect";
+        userApiKey = '';
+        localStorage.removeItem('geminiApiKey');
+        return;
+      }
+
+      indicator.className = "w-3 h-3 rounded-full shadow-[0_0_8px_rgba(34,197,94,0.8)] bg-green-500 transition-colors duration-300";
+      indicator.title = "API Connected";
+      userApiKey = input;
+      localStorage.setItem('geminiApiKey', input);
+      btn.innerText = "Connected";
+      
+      setTimeout(() => { 
+        if (btn.innerText === "Connected") btn.innerText = "Update Key"; 
+      }, 2000);
+    }
+
+    async function callGemini(payload) {
+      const activeKey = userApiKey || apiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
+      
+      let retries = 3;
+      let delay = 1000;
+
+      for (let i = 0; i < retries; i++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          if (!response.ok) {
+            const err = await response.text();
+            throw new Error(`HTTP error! status: ${response.status}, message: ${err}`);
+          }
+          
+          const data = await response.json();
+          return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+        } catch (e) {
+          if (i === retries - 1) throw e;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // --- State & Form Updating ---
+    window.updateForm = function(field, value) {
+      formData[field] = value;
+    }
+    
+    window.updateStat = async function(field, value) {
+      dashboardStats[field] = value;
+      if (db && currentUser) {
+        try {
+          const statsRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'dashboard');
+          await setDoc(statsRef, dashboardStats);
+          setDbStatus('connected');
+        } catch (e) {
+          console.error("Error saving stats to cloud:", e);
+          setDbStatus('error', "Failed to sync dashboard stats", e.message);
+        }
+      }
+    }
+
+    window.handleLogoUpload = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        companyLogoBase64 = reader.result;
+        const img = document.getElementById('dashboard-logo-img');
+        img.src = companyLogoBase64;
+        img.classList.remove('hidden');
+        document.getElementById('logo-btn-text').innerText = 'Change Logo';
+
+        // Sync Logo to cloud config
+        if (db && currentUser) {
+          try {
+            const logoRef = doc(db, 'artifacts', appFirebaseId, 'public', 'data', 'config', 'logo');
+            await setDoc(logoRef, { image: companyLogoBase64 });
+            setDbStatus('connected');
+          } catch(e) {
+            console.error("Error saving logo to cloud:", e);
+            setDbStatus('error', "Failed to sync Company Logo to cloud", e.message);
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // --- Photo Management ---
+    window.handlePhotoUpload = function(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      files.forEach(file => {
+        if(photos.length >= 50) return; 
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64String = reader.result.split(',')[1];
+          const photoId = Math.random().toString(36).substr(2, 9);
+          
+          const newPhoto = {
+            id: photoId,
+            url: URL.createObjectURL(file),
+            base64: base64String,
+            mimeType: file.type,
+            aiText: '',
+            isAnalyzing: false,
+            category: 'General Progress'
+          };
+          
+          photos.push(newPhoto);
+          renderPhotos();
+          
+          window.analyzePhoto(photoId);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.removePhoto = function(id) {
+      photos = photos.filter(p => p.id !== id);
+      renderPhotos();
+    }
+
+    window.updatePhotoCategory = function(id, val) {
+      const p = photos.find(x => x.id === id);
+      if(p) p.category = val;
+    }
+
+    window.updatePhotoAiText = function(id, val) {
+      const p = photos.find(x => x.id === id);
+      if(p) p.aiText = val;
+    }
+
+    window.analyzePhoto = async function(id) {
+      const photo = photos.find(p => p.id === id);
+      if (!photo) return;
+
+      // Update UI to analyzing state
+      photo.isAnalyzing = true;
+      renderPhotos();
+
+      const prompt = `You are a professional construction project engineer. Analyze the uploaded construction site image and generate a concise report including:
+1. Activity Title
+2. Detailed Site Observation
+3. Work Progress Description
+4. Safety Observation
+5. Quality Observation
+Write using professional engineering language suitable for a daily construction report. Format as a neat text block.`;
+
+      const payload = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: photo.mimeType, data: photo.base64 } }
+          ]
+        }]
+      };
+
+      try {
+        const resultText = await callGemini(payload);
+        photo.aiText = resultText;
+      } catch (err) {
+        photo.aiText = 'Analysis failed. Please check your API key connection or try again manually.';
+      } finally {
+        photo.isAnalyzing = false;
+        renderPhotos();
+      }
+    }
+
+    function renderPhotos() {
+      const container = document.getElementById('photo-list-container');
+      if (photos.length === 0) {
+        container.innerHTML = `
+          <div class="border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center bg-slate-50/40">
+            <div class="p-4 bg-white rounded-2xl shadow-sm w-max mx-auto mb-4 border border-slate-100">
+              <i data-lucide="camera" class="text-slate-400 w-7 h-7"></i>
+            </div>
+            <p class="text-slate-600 font-semibold text-sm">No photos uploaded yet.</p>
+            <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Upload site images to automatically generate professional progress descriptions using Vision AI.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      let html = '<div class="space-y-6">';
+      photos.forEach((photo, i) => {
+        html += `
+          <div class="flex flex-col md:flex-row gap-6 p-4 border border-slate-200 rounded-xl bg-slate-50 relative group">
+            <button onclick="removePhoto('${photo.id}')" class="absolute top-2 right-2 p-2 bg-white rounded-full shadow-sm text-red-500 opacity-0 group-hover:opacity-100 transition z-10">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+            
+            <div class="w-full md:w-1/3">
+              <img src="${photo.url || ''}" alt="Site upload" class="w-full h-48 object-cover rounded-lg shadow-sm border border-slate-200" />
+              <select onchange="updatePhotoCategory('${photo.id}', this.value)" class="mt-3 w-full p-2 text-sm border border-slate-300 rounded-lg outline-none">
+                <option ${photo.category === 'General Progress' ? 'selected' : ''}>General Progress</option>
+                <option ${photo.category === 'Civil Works' ? 'selected' : ''}>Civil Works</option>
+                <option ${photo.category === 'Structural Works' ? 'selected' : ''}>Structural Works</option>
+                <option ${photo.category === 'Architectural Works' ? 'selected' : ''}>Architectural Works</option>
+                <option ${photo.category === 'MEP Works' ? 'selected' : ''}>MEP Works</option>
+                <option ${photo.category === 'Safety' ? 'selected' : ''}>Safety</option>
+                <option ${photo.category === 'Quality' ? 'selected' : ''}>Quality</option>
+              </select>
+            </div>
+
+            <div class="w-full md:w-2/3 flex flex-col">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-semibold text-slate-700 uppercase tracking-wider">AI Observation</span>
+                <button onclick="analyzePhoto('${photo.id}')" ${photo.isAnalyzing ? 'disabled' : ''} class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700 transition disabled:opacity-50 flex items-center gap-1">
+                  ${photo.isAnalyzing ? '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Analyzing...' : '<i data-lucide="sparkles" class="w-3 h-3"></i> Spark AI'}
+                </button>
+              </div>
+              <textarea onchange="updatePhotoAiText('${photo.id}', this.value)" placeholder="AI will generate a professional description of the work progress and safety observations here." class="w-full flex-1 p-3 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none min-h-[120px]">${photo.aiText}</textarea>
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // --- Document Management ---
+    window.handleDocumentUpload = function(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      const newDocs = files.map(file => ({
+        id: Math.random().toString(36).substr(2, 9),
+        name: file.name,
+        size: (file.size / 1024 / 1024).toFixed(2) + ' MB',
+        dateUploaded: new Date().toLocaleDateString()
+      }));
+
+      documents = [...documents, ...newDocs];
+      renderDocuments();
+    }
+
+    window.removeDocument = function(id) {
+      documents = documents.filter(d => d.id !== id);
+      renderDocuments();
+    }
+
+    function renderDocuments() {
+      const container = document.getElementById('documents-list-container');
+      if (documents.length === 0) {
+        container.innerHTML = `<p class="text-slate-500 text-center py-8 text-sm">No documents uploaded yet.</p>`;
+        return;
+      }
+      
+      let html = '<div class="space-y-4">';
+      documents.forEach(doc => {
+        html += `
+          <div class="flex items-center justify-between p-4 border border-slate-200 rounded-xl bg-white hover:shadow-sm transition">
+            <div class="flex items-center gap-4">
+              <div class="p-2 bg-slate-100 rounded-lg">
+                <i data-lucide="file-text" class="text-slate-600 w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-slate-900">${doc.name}</p>
+                <p class="text-xs text-slate-500">${doc.size} • Uploaded on ${doc.dateUploaded}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button class="text-blue-600 text-sm font-medium hover:underline">Download</button>
+              <button onclick="removeDocument('${doc.id}')" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition" title="Delete document">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // --- Generate Final Report ---
+    window.generateFinalReport = async function() {
+      const btn = document.getElementById('generate-report-btn');
+      const icon = document.getElementById('gen-icon');
+      const text = document.getElementById('gen-text');
+      
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      icon.setAttribute('data-lucide', 'loader-2');
+      icon.classList.add('animate-spin');
+      text.innerText = "Compiling Report...";
+      lucide.createIcons();
+
+      try {
+        let photoContext = photos.map((p, idx) => `Photo ${idx + 1} (${p.category}):\n${p.aiText || 'No AI description generated.'}`).join('\n\n');
+
+        const prompt = `You are a Senior Construction Project Manager. Based on the following inputs, generate a professional Daily Progress Report. 
+Use formal engineering language suitable for submission to clients, consultants, and stakeholders.
+
+PROJECT DETAILS:
+Project Name: ${formData.projectName || 'Not specified'}
+Client: ${formData.clientName || 'Not specified'}
+Supervision Consultant: ${formData.supervisionConsultant || 'Not specified'}
+PMC Name: ${formData.pmcName || 'Not specified'}
+Location: ${formData.location || 'Not specified'}
+Date: ${formData.date}
+Weather: ${formData.weather}, Temp: ${formData.temperature}°C
+Shift: ${formData.shift}
+
+RESOURCES:
+Workforce Count: ${formData.workforce || 'Not provided'}
+Equipment Count: ${formData.equipment || 'Not provided'}
+Visitors: ${formData.visitors || 'None'}
+
+SITE OBSERVATIONS & ISSUES:
+Delays/Issues: ${formData.delays}
+Planned Activities for Tomorrow: ${formData.plannedTomorrow}
+
+PHOTO & AI OBSERVATIONS:
+${photoContext}
+
+REQUIRED REPORT STRUCTURE (Format in clean Markdown):
+# Daily Progress Report
+**Date:** [Date] | **Project:** [Project Name]
+
+## 1. Executive Summary
+(Summarize the day's overall progress)
+
+## 2. Activities Completed Today
+(Synthesize from the photo observations and resources)
+
+## 3. Progress Status
+(General statement on progress)
+
+## 4. Safety & Quality Observations
+(Combine safety and quality notes from photos)
+
+## 5. Site Resources
+(Summarize workforce and equipment)
+
+## 6. Delays / Constraints
+(List from inputs)
+
+## 7. Planned Activities for Tomorrow
+(List from inputs)`;
+
+        const payload = { contents: [{ parts: [{ text: prompt }] }] };
+        const reportMarkdown = await callGemini(payload);
+
+        const currentLocalTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        // Build report object with Views tracking initialized
+        const newReport = {
+          dbId: Math.random().toString(36).substr(2, 9), 
+          markdown: reportMarkdown,
+          date: formData.date,
+          time: currentLocalTime,
+          projectName: formData.projectName || 'Untitled Project',
+          clientName: formData.clientName || 'Not specified',
+          supervisionConsultant: formData.supervisionConsultant || 'Not specified',
+          pmcName: formData.pmcName || 'Not specified',
+          location: formData.location || 'Not specified',
+          photos: [...photos],
+          logo: companyLogoBase64,
+          preparedBy: globalProfile.name,
+          status: 'Generated',
+          views: 1, 
+          viewers: [`${globalProfile.name} (${globalProfile.role}) created and viewed at ${new Date().toLocaleDateString()} ${currentLocalTime}`]
+        };
+        
+        generatedReport = newReport;
+
+        // Push locally for immediate viewing
+        reportsList.unshift(newReport);
+        updateReportsTables();
+        
+        // Save to Firebase Cloud
+        if(db) saveReportToCloud(newReport);
+
+        renderViewReport();
+        switchView('view_report');
+
+      } catch (err) {
+        showCustomAlert("Generation Error", "Error generating report: Please verify your API Key connection.");
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+        icon.setAttribute('data-lucide', 'file-text');
+        icon.classList.remove('animate-spin');
+        text.innerText = "Generate Daily Report";
+        lucide.createIcons();
+      }
+    }
+
+    // Render tables in Dashboard and Archives
+    function updateReportsTables() {
+      document.getElementById('stat-total-reports').innerText = reportsList.length;
+      
+      const renderTableHtml = () => {
+        if (reportsList.length === 0) {
+          return `<tr><td colspan="5" class="py-12 text-center text-slate-400">No reports generated yet.</td></tr>`;
+        }
+        return reportsList.map(r => `
+          <tr class="border-b border-slate-100 hover:bg-slate-50/50 transition">
+            <td class="py-4 text-sm text-slate-900 font-semibold">${r.date} <span class="text-slate-400 text-[10px] font-normal ml-1 bg-slate-100 px-1.5 py-0.5 rounded-md">${r.time || ''}</span></td>
+            <td class="py-4 text-sm text-slate-700 font-medium">${r.projectName}</td>
+            <td class="py-4 text-sm text-slate-500">${r.preparedBy || 'Hasnat Safdar'}</td>
+            <td class="py-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 flex items-center w-max gap-1">
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> ${r.status}
+              </span>
+            </td>
+            <td class="py-4 text-right flex justify-end gap-2.5">
+               <button class="p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded-lg transition" title="Download Word Doc">
+                 <i data-lucide="download" class="w-4 h-4"></i>
+               </button>
+               <button class="p-2 hover:bg-red-50 text-red-400 hover:text-red-600 rounded-lg transition" title="Delete Report" onclick="deleteReport('${r.dbId}')">
+                 <i data-lucide="trash-2" class="w-4 h-4"></i>
+               </button>
+               <button class="text-indigo-600 hover:text-indigo-800 text-xs font-bold bg-indigo-50/50 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition" onclick="viewArchivedReport('${r.dbId}')">View PDF</button>
+            </td>
+          </tr>
+        `).join('');
+      };
+
+      const html = renderTableHtml();
+      document.getElementById('dashboard-recent-reports').innerHTML = html;
+      document.getElementById('archives-list').innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // Render Final Report DOM
+    function renderViewReport() {
+      if (!generatedReport) return;
+      const paper = document.getElementById('report-paper');
+      
+      // Access View History details rendered in report
+      const viewsCount = generatedReport.views || 0;
+      const viewersList = generatedReport.viewers || [];
+      const viewersHtml = viewersList.length > 0 ? 
+        `<div class="mt-4 p-4 bg-slate-50 border border-slate-200/60 rounded-xl text-xs text-slate-600 print-hidden">
+           <p class="font-bold flex items-center gap-1.5 text-slate-800 mb-1.5"><i data-lucide="eye" class="w-3.5 h-3.5 text-slate-400"></i> Access & View Log (${viewsCount} views):</p>
+           <ul class="list-disc list-inside mt-1 space-y-1 max-h-24 overflow-y-auto">
+             ${viewersList.map(v => `<li>${v}</li>`).join('')}
+           </ul>
+         </div>` : '';
+
+      let html = `
+        <!-- Professional Architecture-Grade Document Header -->
+        <div class="border-b-4 border-slate-900 pb-6 mb-8 flex justify-between items-end">
+          <div>
+            ${generatedReport.logo ? `<img src="${generatedReport.logo}" alt="Company Logo" class="h-16 mb-4 object-contain rounded-lg p-1 bg-white border border-slate-200 shadow-sm" />` : ''}
+            <h1 class="text-3xl font-black text-slate-900 uppercase tracking-tight">Daily Progress Report</h1>
+            <p class="text-md text-slate-500 mt-1 font-semibold tracking-wide">${generatedReport.projectName}</p>
+          </div>
+          <div class="text-right text-xs text-slate-500 space-y-1.5 font-medium leading-relaxed">
+            <p><strong class="text-slate-800">Date:</strong> ${generatedReport.date}</p>
+            <p><strong class="text-slate-800">Time:</strong> ${generatedReport.time || 'N/A'}</p>
+            <p><strong class="text-slate-800">Client:</strong> ${generatedReport.clientName}</p>
+            <p><strong class="text-slate-800">Supervision Consultant:</strong> ${generatedReport.supervisionConsultant || 'N/A'}</p>
+            <p><strong class="text-slate-800">PMC:</strong> ${generatedReport.pmcName || 'N/A'}</p>
+            <p><strong class="text-slate-800">Location:</strong> ${generatedReport.location}</p>
+            <p class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold uppercase tracking-wider inline-block mt-1">DPR-${generatedReport.date.replace(/-/g, '')}</p>
+          </div>
+        </div>
+
+        ${viewersHtml}
+
+        <div class="prose prose-slate max-w-none prose-h1:text-xl prose-h1:font-extrabold prose-h1:text-slate-900 prose-h1:border-b prose-h1:border-slate-100 prose-h1:pb-2 prose-h2:text-lg prose-h2:font-bold prose-h2:mt-6 prose-h2:mb-3 prose-p:text-slate-600 prose-p:leading-relaxed prose-li:text-slate-600 mt-6">
+          ${marked.parse(generatedReport.markdown)}
+        </div>
+      `;
+
+      if (generatedReport.photos && generatedReport.photos.length > 0) {
+        html += `
+          <div class="mt-12 pt-8 border-t-2 border-slate-200">
+            <h2 class="text-xl font-bold text-slate-900 mb-6 border-b pb-2">Site Photo Log</h2>
+            <div class="grid grid-cols-2 gap-8">
+              ${generatedReport.photos.map((photo, i) => `
+                <div class="break-inside-avoid">
+                  ${photo.url ? `<img src="${photo.url}" class="w-full h-64 object-cover border border-slate-200 rounded-xl shadow-sm" alt="Site Progress" />` : `<div class="w-full h-64 border border-slate-200 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 text-xs font-semibold">Image permanently archived in text form.</div>`}
+                  <div class="mt-3 text-xs text-slate-600 leading-relaxed">
+                    <p class="font-bold text-slate-800 text-sm">Photo ${i + 1} - ${photo.category}</p>
+                    <p class="mt-1.5 italic bg-slate-50 p-2.5 rounded-lg border border-slate-100">${photo.aiText}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="mt-16 pt-16 border-t-2 border-slate-900 flex justify-between">
+          <div class="w-1/3 text-center">
+            <div class="border-b border-slate-300 h-16 mb-2"></div>
+            <p class="font-bold text-slate-900 text-sm">Prepared By</p>
+            <p class="text-xs text-slate-400 font-medium mt-0.5">${generatedReport.preparedBy || 'Hasnat Safdar'}</p>
+          </div>
+          <div class="w-1/3 text-center">
+            <div class="border-b border-slate-300 h-16 mb-2"></div>
+            <p class="font-bold text-slate-900 text-sm">Reviewed By</p>
+            <p class="text-xs text-slate-400 font-medium mt-0.5">Project Manager</p>
+          </div>
+        </div>
+      `;
+
+      paper.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // --- Settings Profile Lock ---
+    window.unlockProfile = function() {
+      const pwd = document.getElementById('profile-password').value;
+      if (pwd === 'adminhasnat') {
+        toggleProfileLock(true);
+        document.getElementById('profile-password').value = '';
+      } else {
+        showCustomAlert("Access Denied", "Incorrect password.");
+      }
+    }
+
+    window.toggleProfileLock = function(unlock) {
+      const lockedView = document.getElementById('profile-locked-view');
+      const unlockedView = document.getElementById('profile-unlocked-view');
+      const lockBtn = document.getElementById('lock-profile-btn');
+
+      if (unlock) {
+        lockedView.classList.add('hidden');
+        unlockedView.classList.remove('hidden');
+        lockBtn.classList.remove('hidden');
+      } else {
+        lockedView.classList.remove('hidden');
+        unlockedView.classList.add('hidden');
+        lockBtn.classList.add('hidden');
+      }
+    }
+
+    // --- New Gemini LLM Features ---
+    window.suggestMitigation = async function(btn) {
+      const delayEl = document.getElementById('frm-delays');
+      const delayText = delayEl.value;
+      
+      if(!delayText || delayText.trim().toLowerCase() === 'none') {
+        return showCustomAlert("Input Empty", 'Please describe a specific delay or issue first to get mitigations.');
+      }
+
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Thinking...';
+      lucide.createIcons();
+
+      try {
+        const prompt = `You are a Senior Construction Project Manager. The site is experiencing this delay/issue: "${delayText}". Suggest 2 brief, actionable mitigation strategies to overcome this and recover the schedule.`;
+        const res = await callGemini({ contents: [{ parts: [{ text: prompt }] }] });
+        delayEl.value = delayText + '\n\n**AI Recommended Mitigations:**\n' + res;
+        updateForm('delays', delayEl.value);
+      } catch(e) { 
+        showCustomAlert("AI Service Error", "Error generating mitigations. Check your API key."); 
+      } finally {
+        btn.innerHTML = '✨ Suggest Fixes';
+      }
+    }
+
+    window.professionalizeText = async function(elementId, btn) {
+      const el = document.getElementById(elementId);
+      const text = el.value;
+      
+      if(!text.trim()) return showCustomAlert("Input Empty", 'Please enter some text to professionalize.');
+
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Writing...';
+      lucide.createIcons();
+
+      try {
+        const prompt = `Rewrite the following construction site notes into formal, highly professional engineering language suitable for a client progress report. Keep it concise and direct.\n\nDraft Notes: ${text}`;
+        const res = await callGemini({ contents: [{ parts: [{ text: prompt }] }] });
+        el.value = res;
+        updateForm(elementId.replace('frm-', ''), res);
+      } catch(e) { 
+        showCustomAlert("AI Service Error", "Error rewriting text. Check your API key."); 
+      } finally {
+        btn.innerHTML = '✨ Professionalize';
+      }
+    }
+
+    window.translateReport = async function(btn) {
+      if (!generatedReport) return;
+
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Translating...';
+      lucide.createIcons();
+
+      try {
+        const prompt = `Translate the following Construction Daily Progress Report into professional engineering Arabic. Maintain the Markdown formatting exactly as it is.\n\n${generatedReport.markdown}`;
+        const res = await callGemini({ contents: [{ parts: [{ text: prompt }] }] });
+        
+        // Store translated version and re-render
+        generatedReport.markdown = res;
+        generatedReport.projectName = generatedReport.projectName + " (مترجم)";
+        
+        renderViewReport();
+        
+        // Ensure RTL text direction on the markdown container for Arabic
+        setTimeout(() => {
+          const prose = document.querySelector('.prose');
+          if(prose) {
+             prose.style.direction = 'rtl';
+             prose.style.textAlign = 'right';
+          }
+        }, 100);
+
+      } catch(e) { 
+        showCustomAlert("AI Service Error", "Error translating report. Check your API key."); 
+      } finally {
+        btn.innerHTML = '✨ Translated';
+        btn.disabled = true;
+      }
+    }
+
+  </script>
+</body>
+</html>
